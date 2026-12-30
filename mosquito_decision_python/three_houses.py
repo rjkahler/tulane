@@ -159,6 +159,47 @@ def plot_trajectories(p, K=60, seed=3, fname="three_traj.png"):
     fig.tight_layout(); fig.savefig(fname); plt.close(fig)
 
 
+def plot_sigma_paths(x3_values=(-3.0, -5.0), sigmas=(0.2, 0.1, 0.05, 0.02, 0.002, 0.0), mu=0.05, K=40, seed=3,
+                     t_final=150, ncols=None, fname="three_sigma_paths.png"):
+    """Paths for several noise levels and central-house positions, with mortality mu.
+    One block of panels per x3; ncols panels per row (default: all sigmas in one row).
+    Grey paths end in a cross where the mosquito died; sigma = 0 is the noise-free path (drawn without death,
+    so a cross there means it stalled)."""
+    import math
+    _style()
+    ncols = ncols or len(sigmas)
+    rows_per = math.ceil(len(sigmas) / ncols)
+    nrows = rows_per * len(x3_values)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.6 * ncols, 2.1 * nrows + 0.6), dpi=200,
+                             sharex=True, sharey=True, squeeze=False)
+    dead_col = "#9a9a9a"
+    for r, x3 in enumerate(x3_values):
+        for c, sig in enumerate(sigmas):
+            ax = axes[r * rows_per + c // ncols, c % ncols]
+            p = Params(x3=x3, sigma_d=sig, mu=(0.0 if sig == 0 else mu), t_final=(60 if sig == 0 else t_final))
+            res = simulate(p, K=(1 if sig == 0 else K), seed=seed, keep_paths=True)
+            T, A, out = res["paths"], res["alive"], res["outcome"]
+            centers, _ = p.houses()
+            for m in range(T.shape[1]):
+                n = min(A[:, m].sum() + 1, T.shape[0])
+                col = dead_col if out[m] in (DIED, NONE) else COLORS[out[m]]
+                ax.plot(T[:n, m, 0], T[:n, m, 1], color=col, alpha=0.5, lw=0.8)
+                if out[m] in (DIED, NONE):
+                    ax.plot(T[n - 1, m, 0], T[n - 1, m, 1], "x", color=INK, ms=3, mew=0.7)
+            ax.scatter(centers[:, 0], centers[:, 1], s=30, color=INK, zorder=5)
+            ax.set_aspect("equal"); ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
+            arrive = np.mean(out >= 0)
+            ax.set_title(f"central house x = {x3:g},  sigma = {sig:g}\narrive {arrive:.2f}" if sig > 0
+                         else f"central house x = {x3:g},  sigma = 0\n(noise-free, no death)", fontsize=7, color=INK)
+            ax.tick_params(labelsize=7)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("y", fontsize=8)
+    for ax in axes[-1, :]:
+        ax.set_xlabel("x", fontsize=8)
+    fig.suptitle(f"Paths for decreasing noise, mu = {mu:g}  (grey x = died or stalled)", fontsize=9, color=INK)
+    fig.tight_layout(); fig.savefig(fname); plt.close(fig)
+
+
 def sweep_central(x3_values, w_values, K=300, seed=1, **kw):
     """Fraction reaching the central house for each (w3, x3)."""
     out = np.zeros((len(w_values), len(x3_values)))
