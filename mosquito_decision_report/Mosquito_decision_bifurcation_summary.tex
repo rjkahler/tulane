@@ -11,6 +11,7 @@
 \author{Summary of findings}
 \date{December 2026}
 
+\usepackage{float}
 \begin{document}
 \maketitle
 
@@ -407,7 +408,7 @@ Section~\ref{sec:small} showed that with two houses the noise-free path stalls a
 \paragraph{Central house close ($x_3\ge-4$).} The noise-free path runs straight down the midline into the central house, arriving at $t\approx7.7,\,13.7,\,38.6$ for $x_3=-2,-3,-4$. As $\sigma_d\to0$ the central share of arrivals goes to $1.00$, including at $x_3=-4$, where $\sigma_d=0.2$ gave only $21\%$ central. Small noise cannot push the mosquito off the midline before it arrives. The arrival fraction levels off at the survival probability along the deterministic path, $e^{-\mu T}$: $0.66$, $0.48$ and $0.14$ at $x_3=-2,-3,-4$ for $\sigma_d\le0.01$.
 
 \paragraph{Central house far back ($x_3\le-5$).} With $\sigma_d=0$ the path never finishes: it stops on the midline near $x\approx-0.9$, which I take to be a saddle between the edge pair and the central house (I have not checked this directly). With $\mu=0$ any tiny noise (down to $10^{-6}$) still sends $100\%$ to the edge houses, as in the two-house case. With mortality the delay before escaping is costly, and the arrival fraction falls steadily (Table~\ref{tab:sigma}); the median arrival time among survivors grows from about $12$ to $116$ time units. As $\sigma_d\to0$ the number arriving goes to zero, slowly, roughly as a small power of $\sigma_d$ (I have not fitted the exponent), consistent with an escape time that grows like $\ln(1/\sigma_d)$.
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \begin{tabular}{ccc}
 \toprule
@@ -425,13 +426,55 @@ $10^{-6}$ & 0.004 & 116.0 \\
 \caption{Central house at $x_3=-5$, $\mu=0.05$, 500 runs per row.}
 \label{tab:sigma}
 \end{table}
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.88\textwidth]{three_sigma_paths_grid.png}
 \caption{Paths for decreasing $\sigma_d$ with $\mu=0.05$ (40 paths per panel; the arrival fractions in the panel titles come from these 40 paths and are noisier than Table~\ref{tab:sigma}). First two rows: central house at $x=-3$. Last two rows: $x=-5$. Grey paths end in a cross where the mosquito died. The $\sigma_d=0$ column is one noise-free path drawn without death, so a cross there means it stalled.}
 \label{fig:sigmapaths}
 \end{figure}
 In the last two rows of Figure~\ref{fig:sigmapaths} the paths stay on the midline until $x\approx-0.9$, pause, and then peel off sharply to an edge house; smaller $\sigma_d$ gives a longer pause, so more mosquitoes die there. The cutoff between the two regimes is not at the same $x_3$ as the $\sigma_d=0.2$ switch: that one sits near $x_3\approx-4$, and the small-noise one lies somewhere between $-4$ and $-5$. I have not located it. The code is \texttt{plot\_sigma\_paths()} in \texttt{three\_houses.py}.
+
+\section{Asymmetric two-house arrangements with mortality}\label{sec:asym}
+Sections~\ref{sec:small}--\ref{sec:mort} used a symmetric pair of houses with the start on the midline. Here we break the symmetry in three ways, one at a time, and add mortality. The baseline is $\sigma_d=0.2$, $\beta=5$, $k=0.25$, houses at $(0,5)$ and $(0,0)$, start $(5,2.5)$, and $\mu\in\{0,1/50,1/20\}$; each entry is 500 mosquitoes with one seed (Python replica). The asymmetries are: (A) the upper house has weight $w_\mathrm{up}<1$ while the lower has weight $1$; (B) the start is raised by $\Delta y$ above the midline; (C) the upper house is moved by $\Delta x$ toward the start ($+$) or away ($-$). Table~\ref{tab:asym} gives the upper house's share of the mosquitoes that arrive anywhere, and the fraction of all mosquitoes that arrive.
+\begin{table}[H]
+\centering
+\begin{tabular}{llccccc}
+\toprule
+ & & \multicolumn{2}{c}{$\mu=0$} & \multicolumn{2}{c}{$\mu=1/20$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+asymmetry & value & upper share & arrive & upper share & arrive \\
+\midrule
+(A) $w_\mathrm{up}$ & 1.00 & 0.50 & 1.00 & 0.49 & 0.54 \\
+ & 0.90 & 0.21 & 1.00 & 0.23 & 0.56 \\
+ & 0.75 & 0.03 & 1.00 & 0.02 & 0.58 \\
+ & 0.50 & 0.00 & 1.00 & 0.00 & 0.64 \\
+\midrule
+(B) $\Delta y$ & 0.10 & 0.54 & 1.00 & 0.56 & 0.54 \\
+ & 0.25 & 0.63 & 1.00 & 0.67 & 0.56 \\
+ & 0.50 & 0.78 & 1.00 & 0.82 & 0.58 \\
+ & 1.00 & 0.94 & 1.00 & 0.95 & 0.63 \\
+\midrule
+(C) $\Delta x$ & $-2$ & 0.00 & 1.00 & 0.00 & 0.65 \\
+ & $-1$ & 0.05 & 1.00 & 0.05 & 0.60 \\
+ & $+1$ & 0.93 & 1.00 & 0.96 & 0.64 \\
+ & $+2$ & 1.00 & 1.00 & 1.00 & 0.75 \\
+\bottomrule
+\end{tabular}
+\caption{Asymmetric two-house arrangements. ``Upper share'' is the fraction of arrivals that reach the upper house; ``arrive'' is the fraction of all mosquitoes that reach any house.}
+\label{tab:asym}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{asym_paths.png}
+\caption{Forty paths per panel with $\mu=0.05$ and $\sigma_d=0.2$. Blue paths end at the upper house, orange at the lower, and grey crosses mark mosquitoes that died.}
+\label{fig:asympaths}
+\end{figure}
+\begin{itemize}
+  \item \textbf{The $50/50$ choice is very sensitive to asymmetry.} A $10\%$ weaker upper house takes only $21\%$ of arrivals, a start offset of $0.1$ already gives $54/46$, and moving a house by one unit in $x$ gives $93$--$96\%$ to the nearer one.
+  \item \textbf{Mortality hardly changes the split.} The upper share moves by a few points between $\mu=0$ and $\mu=1/20$. A plausible reading, which I have not tested, is that the choice is made near $x_c$ before the two routes differ much in length, so killing has not yet separated them (Figure~\ref{fig:asympaths}: the bundle tilts toward the favored house well before the split).
+  \item \textbf{Mortality mainly changes how many arrive.} In the symmetric case $54\%$ arrive at $\mu=1/20$; this rises to $64$--$75\%$ when one house is clearly closer, because the trip is shorter. For the weight and start-offset sweeps the arrival fraction barely changes.
+\end{itemize}
+Because the choice is so sensitive, I would expect the width of the switch to depend on $\sigma_d$ (sharper at smaller noise) and mortality to matter only if an asymmetry changes route length a lot; I have not tested either. The code is \texttt{two\_houses\_asym.py}.
 
 \section{Comparison with the paper}
 \begin{center}
@@ -458,6 +501,7 @@ The central contrast is where the noise acts. In the paper the temperature enter
   \item The simulations and figures here were produced with a Python replica of the model; the Julia code has not been run. The small-noise runs also use a longer time limit (200) than the $t_{\mathrm{final}}=30$ in the Julia code, so very small $\sigma_d$ would leave many Julia runs unfinished.
   \item $k=\mu/\sigma_d$ in the code. The steady-state decay of the PDE away from the source is $e^{-\sqrt{\mu/D}\,r}$, which with $D=\sigma_d^2/2$ would give a much larger $k$ and move $x_c$. If the code's $k$ is a deliberate simplification this is fine; otherwise $x_c$ should be recomputed.
   \item Mortality is implemented as a position-independent killing rate in the Python replica only. The coupling $k=\mu/\sigma_d$ means $\mu$ and $\sigma_d$ cannot be varied independently in the code as written; Section~\ref{sec:mort} shows how much that moves $x_c$.
+  \item The asymmetric two-house results (Section~\ref{sec:asym}) use one seed and 500 runs per entry (40 paths in the figure), with only a few values of each asymmetry; the explanation for why mortality barely moves the split is a reading, not tested.
   \item The small-noise three-house results (Section~\ref{sec:threesigma}) use one seed, 400--500 runs per entry (40 paths in the figure) and a time limit of $300$--$400$; the power-law decay in $\sigma_d$ and the saddle at $x\approx-0.9$ are readings of the numbers, not tested statements.
   \item The three- and four-house mortality results (Section~\ref{sec:mort34}) hold $k=0.25$ fixed, use one seed and 500 (three houses) or 1000 (four houses) runs per entry, and the $x_3$ grid is coarse near the switch.
   \item The three-house results (Section~\ref{sec:three}) come from the Python replica with a single seed and 300--500 runs per entry, and the position of the switch between ``central wins'' and ``edges win'' is resolved only to the grid of $x_3$ values used. The stability formula there assumes a central house on the midline and a symmetric edge pair.
