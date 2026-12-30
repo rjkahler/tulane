@@ -1,0 +1,473 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+
+\title{Comparing an Olfactory-Gradient Mosquito SDE to\\ Bifurcations in Spatial Decision-Making}
+\author{Summary of findings}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Goal}
+We want an experiment, run with our mosquito SDE, that is comparable to Gorbonos, Gov and Couzin~\cite{gorbonos2024}, so that the two can be compared and contrasted. The main difference is the sensory channel: our mosquito climbs an olfactory signal gradient, while the agent in the paper is given the directions to its targets and decides between them with a neural (spin) model.
+
+\section{The paper in brief}
+In~\cite{gorbonos2024}, an agent moves in the plane toward $k$ identical targets. Each target is represented by a group of binary spins (``neuronal activity''), the spins interact through the dot product of the target directions, and the velocity is the sum of the active spins along their target directions. Spin flips follow Glauber dynamics with temperature $T$ playing the role of neural noise.
+
+At each point in space the mean-field steady states of the velocity are computed. Far from the targets the stable solution is a compromise direction between them. As the agent approaches, the angle between the targets grows, and at a critical angle the compromise direction becomes unstable (the quantity $A$ in their Eq.~(10) crosses zero) and two decision solutions appear. The resulting trajectories branch, and the paper studies where the branch points lie as the target geometry and $T$ vary.
+
+For three targets the mean-field trajectories can have an infinite series of bifurcations. The first bifurcation takes a three-way compromise to a two-way compromise with the third target suppressed. Later, the two-target compromises lose stability along ``bifurcation curves'', from which up to four paths can leave (two decisions and two compromises involving the third target), and the bifurcations accumulate toward the central target. When the bifurcation curves do not intersect, the pattern is self-similar (the distances of successive bifurcation points from the symmetry axis shrink by a factor of $0.5$); when they intersect, the trajectories are space-filling. In the paper's noisy simulations the bifurcations are only binary, because the spins have little time to equilibrate along the path, and noise can smear out the fractal-like pattern. The paper also studies an angular-distortion parameter $\nu$ on the perceived angle: it reduces the number of bifurcations from infinity ($\nu=1$) to three ($\nu\lesssim0.55$), and for four targets it opens exits from loops that otherwise never reach the middle targets.
+
+\section{The experiment with our model}
+We use the smallest setting that has the same structure as the paper's two-target case:
+\begin{itemize}
+  \item Feeding state only: no nest pull, no state switching, no interventions, and no death in the base experiment (mortality is added in Section~\ref{sec:mort}).
+  \item Two houses of equal strength at $c_\pm=(0,\,y_0\pm h)$, and a mosquito that starts on the midline $y=y_0$ at $(5,\,y_0)$, with $y_0=2.5$.
+  \item The dynamics
+  \[
+    dX_t=\beta\bigl[\nabla s_+(X_t)+\nabla s_-(X_t)\bigr]\,dt+\sigma_d\,dW_t,
+    \qquad s_\pm(v)=e^{-k\|v-c_\pm\|},
+  \]
+  with $k=\mu/\sigma_d=0.25$ as in the current code.
+  \item A run ends when the mosquito comes within $r_{\mathrm{hit}}=0.5$ of a house. The house strength $\beta$ and the half-gap $h$ are the knobs; $h$ sets the angle the houses subtend.
+\end{itemize}
+
+\section{Where the midline loses stability}
+By symmetry the midline is invariant for the noise-free flow: on it the $y$-component of the drift vanishes, and the mosquito moves along it with $dx/dt<0$. Write $y=y_0+\varepsilon$ and linearize,
+\[
+  \frac{d\varepsilon}{dt}=\lambda(x)\,\varepsilon,\qquad \lambda(x)=\frac{\partial\alpha_y}{\partial y}\Big|_{(x,y_0)} .
+\]
+For one house, with $r=\sqrt{x^2+h^2}$, the second derivative of the signal in $y$ at the midline is
+\[
+  \frac{\partial^2 s}{\partial y^2}=\frac{k\,e^{-kr}}{r^{3}}\bigl(k h^2 r-x^2\bigr),
+\]
+using $(y-c_y)^2=h^2$ and $r^2-h^2=x^2$. The two houses contribute equally, so
+\[
+  \lambda(x)=\frac{2\beta k\,e^{-kr}}{r^{3}}\bigl(k h^2 r-x^2\bigr).
+\]
+
+\paragraph{Definition.} $x_c$ is the positive root of $\lambda(x)=0$, that is, of
+\begin{equation}\label{eq:xc}
+  g(x)=x^2-k\,h^2\sqrt{x^2+h^2}=0 .
+\end{equation}
+For $x>x_c$ we have $\lambda<0$ (offsets shrink, the midline is stable); for $x<x_c$ we have $\lambda>0$ (offsets grow, the midline is unstable). The root is unique: $g(0)=-kh^3<0$, $g\to\infty$, and $g$ can decrease only on a stretch where it is already negative.
+
+\paragraph{Equivalent views.} The drift is $-\nabla\Phi$ with $\Phi=-\beta(s_++s_-)$, so $x_c$ is where $\partial^2\Phi/\partial y^2$ on the midline changes sign: the midline goes from a minimum to a saddle of $\Phi$ in the transverse direction. Because $\frac{d}{dt}\ln|\varepsilon|=\lambda(x(t))$, a noise-free path started a hair off the midline has its smallest $|\varepsilon|$ exactly at $x_c$. The criterion is local, in the same spirit as the paper's condition $A=0$.
+
+\paragraph{Properties.} $x_c$ does not depend on $\beta$ or on the noise $\sigma_d$. It increases with $h$ and with $k$. The angle the houses subtend at the bifurcation point is $2\arctan(h/x_c)$. If $x_c$ exceeds the starting distance, the midline is already unstable at the start.
+
+\paragraph{Numerical check.} Noise-free runs with $\beta=100$ and a start offset of $10^{-4}$ from the midline:
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+$h$ & $x_c$ from Eq.~\eqref{eq:xc} & $x$ at minimum $|\varepsilon|$ \\
+\midrule
+1.5 & 1.008 & 0.996 \\
+2.5 & 2.305 & 2.294 \\
+3.5 & 4.048 & 4.047 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What to measure with noise}
+\paragraph{Choice probabilities.} With equal houses and a start on the midline, the two houses should be reached equally often. The simulated fractions were close to this: $0.50/0.50$ for $600$ runs at $\beta=100$, $\sigma_d=0.2$, and $0.53/0.47$ for the 60 runs in Figure~\ref{fig:traj}. Across the other sweeps (400 runs per entry) the fraction reaching the upper house ranged from $0.46$ to $0.58$, against a sampling error of about $0.025$, so a few entries sit slightly outside what chance alone would give; we did not investigate this further.
+
+\paragraph{A first-passage split does not work.} Defining the split as the first $x$ where $|y-y_0|$ exceeds a tolerance does not isolate the bifurcation. At $\beta=100$, $\sigma_d=0.2$ and tolerance $0.5$, the median split was at $x\approx0.05$, essentially at the houses, because the mosquito crosses $x_c$ too fast for noise to grow. At $\beta=5$ and tolerance $0.1$, noise alone exceeds the tolerance almost immediately and the median split was at $x\approx4.3$--$5$, essentially the start, regardless of $h$.
+
+\paragraph{Commitment point.} We use instead the last $x$ at which a path crosses the midline, after which it stays on one side. This is a property of the whole path rather than of a threshold.
+
+\section{Results}
+Figure~\ref{fig:traj} shows noisy trajectories colored by the house they reach, with the noise-free branches and the predicted bifurcation point. The noisy paths commit to a side in the neighborhood of $x_c$. The noise-free branches, started $10^{-4}$ off the midline, stay near it until close to the houses even though the instability begins at $x_c$: growth of a tiny offset is slow, which is the same effect that hides the split in the first-passage measure.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_traj.png}
+\caption{Simulated trajectories, $h=2.5$, $\sigma_d=0.2$, $\beta=5$, 60 runs. Blue paths reach the upper house, orange the lower. Black: noise-free branches. Red dot: $x_c=2.31$.}
+\label{fig:traj}
+\end{figure}
+
+Figure~\ref{fig:commit} and Table~\ref{tab:commit} compare the median commitment point with $x_c$ for $\beta=5$ and 400 runs per point.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_commit.png}
+\caption{Median $x$ of the last midline crossing against the half-gap $h$, for three noise levels, with the theoretical $x_c$ (dashed).}
+\label{fig:commit}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+$h$ & theory $x_c$ & $\sigma_d=0.05$ & $\sigma_d=0.1$ & $\sigma_d=0.2$ \\
+\midrule
+1.0 & 0.53 & 0.59 & 0.61 & 0.67 \\
+1.5 & 1.01 & 1.36 & 1.01 & 1.32 \\
+2.0 & 1.60 & 1.87 & 2.26 & 1.86 \\
+2.5 & 2.31 & 2.72 & 2.60 & 2.12 \\
+3.0 & 3.12 & 2.88 & 2.89 & 2.75 \\
+\bottomrule
+\end{tabular}
+\caption{Median commitment point against theory ($\beta=5$, 400 runs per entry).}
+\label{tab:commit}
+\end{table}
+
+The commitment point rises with $h$ and stays within roughly $0.1$--$0.6$ of $x_c$. It is not an exact match, it scatters from entry to entry (single seed, 400 runs), and no clear trend with $\sigma_d$ is visible at this sample size.
+
+\section{The small-noise limit}\label{sec:small}
+What happens as $\sigma_d\to0$? The path does not become more direct. Two facts describe the limit.
+
+\paragraph{Exactly zero noise.} A mosquito that starts exactly on the midline never chooses a house. The midline is invariant, so it slides along it and converges to the midpoint $(0,y_0)$ between the houses, where the two pulls cancel. That point is a saddle: stable in $x$, and unstable in $y$ because $\lambda(0)=2\beta k\,e^{-kh}\,h^{-3}\cdot kh^3>0$. In a noise-free run to $t=200$ the position was $(0,2.5)$. Started a hair off the midline ($10^{-4}$), the path follows the midline almost to the houses' $x$-position and then runs straight along $x=0$ to one house, a T-shaped path (the black branches in Figure~\ref{fig:traj}).
+
+\paragraph{Small but nonzero noise.} The mosquito still chooses a house, with probability close to $1/2$ each, and the choice is made near $x_c$, which does not move. What grows is the delay before the path visibly leaves the midline: the instability amplifies the initial offset exponentially, so a smaller noise-sized offset takes longer to become visible. Table~\ref{tab:lownoise} shows this for $h=2.5$, $\beta=5$ (so $x_c=2.31$), with 300 runs per row and a time limit of 200.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{cccc}
+\toprule
+$\sigma_d$ & fraction to upper house & median commitment $x$ & median arrival time \\
+\midrule
+0.2    & 0.54 & 2.74 & 11.4 \\
+0.05   & 0.54 & 2.43 & 15.2 \\
+0.01   & 0.49 & 2.22 & 20.1 \\
+0.002  & 0.47 & 2.65 & 24.9 \\
+0.0005 & 0.50 & 2.68 & 29.3 \\
+\bottomrule
+\end{tabular}
+\caption{Small-noise limit ($h=2.5$, $\beta=5$, $x_c=2.31$). No run was unfinished at the time limit.}
+\label{tab:lownoise}
+\end{table}
+
+The commitment point shows no trend with $\sigma_d$, only scatter around $x_c$. The arrival time rises by roughly $4.5$--$5$ time units each time $\sigma_d$ is divided by about $5$, which looks logarithmic in $1/\sigma_d$. That scaling is read off five data points and has not been derived.
+
+\paragraph{Contrast with the paper.} In the paper's model, as $T\to0$ the critical angle tends to $\pi$ and the bifurcation curves become straight lines joining the targets, because temperature enters the stability condition. In our model $x_c$ is independent of $\sigma_d$, so the bifurcation stays where it is and only the delay before it appears changes.
+
+\section{Adding mortality}\label{sec:mort}
+Here mortality means killing mosquitoes during the run: at each time step a living mosquito dies with probability $1-e^{-\mu\,dt}$, independently of where it is. A mosquito that dies before coming within $r_{\mathrm{hit}}$ of a house never reaches one. (This is different from weighting blood-meal counts by $\mu e^{-\mu t}$, which rescales counts and does not truncate paths.)
+
+\paragraph{Effect on the paths.} Death does not depend on position, so the paths, the location of $x_c$ and the geometry are unchanged; paths are simply cut short. Figure~\ref{fig:mort} shows 60 runs with $\mu=1/20$: 34 reached a house and 26 died first. Among the mosquitoes that do reach a house, the split stays at about $50/50$ (the fraction reaching the upper house was between $0.50$ and $0.52$ in every run below).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_mortality.png}
+\caption{Trajectories with mortality $\mu=1/20$ ($h=2.5$, $\sigma_d=0.2$, $\beta=5$, $k=0.25$ held fixed). Blue and orange: reach the upper or lower house. Gray with $\times$: die first, with $\times$ at the point of death. Red dot: $x_c=2.31$.}
+\label{fig:mort}
+\end{figure}
+
+\paragraph{How many arrive.} Because death is independent of position, the fraction that arrives is the average of $e^{-\mu\tau}$ over the arrival time $\tau$ without mortality. Survivors also arrive slightly earlier on average, since slow mosquitoes are more likely to die on the way.
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$\mu$ & reach a house & die first & $P(\text{upper}\mid\text{reached})$ & median arrival (survivors) \\
+\midrule
+0     & 1.00 & 0.00 & 0.51 & 11.4 \\
+1/50  & 0.78 & 0.22 & 0.50 & 11.4 \\
+1/20  & 0.55 & 0.45 & 0.51 & 11.0 \\
+1/10  & 0.32 & 0.68 & 0.50 & 10.6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+($h=2.5$, $\sigma_d=0.2$, $\beta=5$, $k=0.25$ fixed, 2000 runs per row.)
+
+\paragraph{Interaction with the small-noise limit.} The delay before a path leaves the midline now costs mosquitoes. At $\mu=1/20$:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$\sigma_d$ & reach a house & die first & $P(\text{upper}\mid\text{reached})$ \\
+\midrule
+0.2   & 0.57 & 0.42 & 0.51 \\
+0.05  & 0.43 & 0.57 & 0.50 \\
+0.01  & 0.36 & 0.64 & 0.52 \\
+0.002 & 0.29 & 0.71 & 0.51 \\
+\bottomrule
+\end{tabular}
+\end{center}
+(1000 runs per row; fractions are rounded, so rows may not sum to exactly one.)
+
+\paragraph{Coupling through $k$.} In the code, $k=\mu/\sigma_d$, so changing $\mu$ or $\sigma_d$ also changes the signal decay and therefore $x_c$. The runs above hold $k=0.25$ fixed to isolate the effect of death. If $k$ is tied to $\mu$ and $\sigma_d$ as in the code, then for $h=2.5$:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$\mu$ & $\sigma_d$ & $k=\mu/\sigma_d$ & $x_c$ \\
+\midrule
+1/50 & 0.2  & 0.10 & 1.33 \\
+1/20 & 0.2  & 0.25 & 2.31 \\
+1/10 & 0.2  & 0.50 & 3.75 \\
+1/20 & 0.05 & 1.00 & 6.67 \\
+\bottomrule
+\end{tabular}
+\end{center}
+In the last row $x_c$ exceeds the starting distance $x=5$, so the midline would already be unstable at the start. Under this coupling, $\sigma_d\to0$ sends $k\to\infty$, which is a different limit from the fixed-$k$ limit in Section~7.
+
+\section{Decision point and detection point}\label{sec:band}
+The last midline crossing used above is one way to define where a path commits. Another is to ask where the path last lies within a band of half-width $\varepsilon$ around the midline, $|y-y_0|\le\varepsilon$. Every run ends at a house, far outside the band, so this is the same as the last crossing of the lines $y=y_0\pm\varepsilon$. We call the two observables the \emph{decision point} (last midline crossing) and the \emph{detection point} (last time within the band). The theoretical $x_c$ is unchanged: it is defined by the linearization, and only the simulation observable differs.
+
+\paragraph{Properties.} The detection point is monotone in $\varepsilon$: a wider band is left later along the path, so $x$ is smaller. As $\varepsilon\to0$ it approaches the decision point.
+
+\paragraph{Results.} Table~\ref{tab:band} and Figure~\ref{fig:band} give median values for $h=2.5$, $\beta=5$, $k=0.25$ fixed, no mortality, 500 runs per row, time limit 200.
+\begin{table}[ht]
+\centering
+\begin{tabular}{cccccc}
+\toprule
+ & decision point & \multicolumn{4}{c}{detection point, $\varepsilon=$} \\
+\cmidrule(lr){3-6}
+$\sigma_d$ & (midline) & 0.05 & 0.1 & 0.25 & 0.5 \\
+\midrule
+0.2    & 2.33 & 1.98 & 1.60 & 0.96 & 0.47 \\
+0.05   & 2.43 & 1.14 & 0.59 & 0.20 & 0.08 \\
+0.01   & 2.48 & 0.20 & 0.07 & 0.02 & 0.01 \\
+0.002  & 2.08 & 0.02 & 0.01 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\caption{Median decision and detection points ($x_c=2.31$).}
+\label{tab:band}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_band.png}
+\caption{Median $x$ at the last time within the band, against band half-width $\varepsilon$, for three noise levels. Squares: last midline crossing for the same noise levels. Dashed: theoretical $x_c$.}
+\label{fig:band}
+\end{figure}
+
+\paragraph{Interpretation.} The decision point stays near $x_c$ at every noise level. The detection point moves toward the houses as $\varepsilon$ grows and as $\sigma_d$ shrinks, and it is not an estimate of $x_c$. It records when the deviation has grown large enough to see, which is the small-noise delay of Section~7. My rough expectation is that the gap between the two grows like $\ln(\varepsilon/\sigma_d)$, since the instability amplifies a noise-sized offset exponentially; this has not been derived or tested beyond Table~\ref{tab:band}. The detection point is also the quantity closer to what tracking data could show, where a path counts as off the midline only once it clears the measurement noise.
+
+\section{Adding a third house}\label{sec:three}
+We add a central house at $(x_3,\,y_0)$ on the midline, with strength $w$ relative to the two edge houses (which stay at $(0,\,y_0\pm h)$ with weight $1$). Mortality is off. The mosquito starts at $(5,\,y_0)$, so $x_3<0$ puts the central house \emph{behind} the edge pair, which is the arrangement closest to the paper's three-target geometry (central target farther than the edge pair), and $0<x_3<5$ puts it in front. All runs use $h=2.5$, $\beta=5$, $k=0.25$ (held fixed) and $\sigma_d=0.2$.
+
+\paragraph{Midline stability.} By symmetry the midline is still invariant. A central house on the midline has zero sideways offset, so its second derivative in $y$ is $\partial^2 s/\partial y^2=-k\,e^{-k\rho}/\rho$ with $\rho=|x-x_3|$, which is negative: it pulls the mosquito back toward the midline. The sideways growth rate becomes
+\[
+  \lambda(x)=\frac{2\beta k\,e^{-kr}}{r^{3}}\bigl(k h^2 r-x^2\bigr)\;-\;\beta w\,\frac{k\,e^{-k\rho}}{\rho},
+  \qquad r=\sqrt{x^2+h^2},
+\]
+where the first term is the destabilizing edge-pair term of Section~4. The midline is unstable where $\lambda>0$, which is now an interval of $x$ (or empty), not a single point $x_c$.
+
+\paragraph{Results.} Table~\ref{tab:three1} varies the central house's position at $w=1$ and Table~\ref{tab:three2} varies its strength at $x_3=-3$ (500 runs per row; Python replica).
+\begin{table}[ht]
+\centering
+\begin{tabular}{cccc}
+\toprule
+$x_3$ & midline unstable for & central & upper / lower \\
+\midrule
+3, 1.5, $-1$ & nowhere & 1.00 & 0 / 0 \\
+$-3$ & $x\in[-0.59,\,1.67]$ & 0.92--0.94 & about 0.03 / 0.04 \\
+$-6$ & $x\in[-1.60,\,2.11]$ & 0 & 0.48 / 0.52 \\
+\bottomrule
+\end{tabular}
+\caption{Central house at $x_3$, $w=1$. ``Central'' is the fraction reaching the central house.}
+\label{tab:three1}
+\end{table}
+\begin{table}[ht]
+\centering
+\begin{tabular}{cccc}
+\toprule
+$w$ & midline unstable for & central & upper / lower \\
+\midrule
+0.25 & $x\in[-1.40,\,2.14]$ & 0 & 0.53 / 0.47 \\
+0.5  & $x\in[-1.06,\,1.98]$ & 0 & 0.50 / 0.50 \\
+1.0  & $x\in[-0.59,\,1.67]$ & 0.94 & 0.04 / 0.02 \\
+2.0  & $x\in[0.50,\,0.64]$  & 1.00 & 0 / 0 \\
+\bottomrule
+\end{tabular}
+\caption{Central house at $x_3=-3$, varying strength $w$.}
+\label{tab:three2}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{three_traj.png}
+\caption{Trajectories with a central house at $x_3=-3$, $w=1$ (60 runs). Teal: reach the central house; blue and orange: reach the upper or lower edge house.}
+\label{fig:three_traj}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{three_sweep.png}
+\caption{Fraction reaching the central house against its position $x_3$, for three strengths (300 runs per point, single seed).}
+\label{fig:three_sweep}
+\end{figure}
+
+Figure~\ref{fig:three_sweep} shows that the change from ``edges win'' to ``central wins'' is sharp. At $w=1$ the central fraction is $0$ at $x_3=-5$, $0.41$ at $-4$ and $0.94$ at $-3$; larger $w$ moves the switch farther behind the edge pair, and smaller $w$ moves it closer.
+
+\paragraph{Interpretation.} A central house in front of the edge pair simply wins: the midline stays stable all the way to it. A central house behind the edge pair competes, and the outcome depends on whether the instability window opens and how much the central house's pull counteracts it. When the edge houses win, the choice between them is still about $50/50$.
+
+\paragraph{Relation to the paper.} In the paper the bifurcations come from branching steady states of an internal spin state. Our model has no internal state, so the corresponding events are the places where the path leaves the midline, which are governed by transverse stability and by the saddle points of the combined signal landscape between neighboring houses. My expectation, which has not been tested, is a small, finite number of such splits, not an infinite series. These three-house runs do not examine this: they record only which house is reached, not the full branching structure of the paths. Section~\ref{sec:four} looks at the basin structure directly for four houses.
+
+The code for this section is in \texttt{three\_houses.py} (Python; \texttt{w3 = 0} recovers the two-house model).
+
+\section{Adding a fourth house}\label{sec:four}
+The paper finds loops for four targets at $\nu=1$: the mean-field trajectories bifurcate endlessly and never reach the two middle targets. To see whether anything similar happens in our model, we mirror the paper's four-target layout (Fig.~5e there), so that the mosquito still travels toward smaller $x$: an outer pair at $(0,\pm5)$ and an inner pair at $(-3,\pm3)$, all with equal strength, with the mosquito starting on the midline $y=0$ at $x=2$. The inner pair plays the role of the paper's middle targets. We keep $\beta=5$, $k=0.25$, $\sigma_d=0.2$ and no mortality. We borrow the relative positions of the targets, not the paper's dynamics.
+
+\paragraph{Results.}
+\begin{itemize}
+  \item \emph{Where mosquitoes go.} Over 600 noisy runs, $50\%$ reach the upper inner house, $50\%$ the lower inner house, and none reach either outer house. This is the reverse of the paper, where the loops prevent the middle targets from being reached.
+  \item \emph{Midline critical point.} The only critical point of the signal landscape on the midline is at $x=-2.30$, between the inner houses. It is stable along $x$ and unstable sideways, a saddle like the one in the two-house model of Section~7.
+  \item \emph{No cascade in the basins.} We started noise-free mosquitoes at $x=2$ with sideways offsets $y$ and recorded the house each reaches. The destination changes only at $y\approx\pm2.67$ (outer versus inner house) and at the midline itself, where the mosquito stalls at the saddle. Zooming in on offsets as small as $10^{-3}$, about $3000$ times closer to the midline than the coarse scan, shows no further alternations. A cascade would appear as repeated alternation accumulating near the midline.
+  \item \emph{No loops.} Noisy paths do move backward in $x$ at times: the largest rise of $x$ above its running minimum has median $0.25$, 95th percentile $0.57$ and maximum $1.04$. These are small noise-driven wiggles, and no path closes on itself.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.6\textwidth]{four_traj.png}
+\caption{Four houses: outer pair at $(0,\pm5)$, inner pair at $(-3,\pm3)$, start at $(2,0)$. Colored: 60 noisy runs ($\sigma_d=0.2$), by the house reached. Black: noise-free paths started at offsets $\pm10^{-3},\pm0.3,\pm0.8,\pm1.5$.}
+\label{fig:four}
+\end{figure}
+
+\paragraph{Sensitivity to the layout.} Table~\ref{tab:four} moves the inner pair along $x$ (300 noisy runs and 1401 noise-free starts per row, $-3.5\le y\le3.5$).
+\begin{table}[ht]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+inner pair $x$ & outer up / low & inner up / low & changes of destination & max.\ backtrack \\
+\midrule
+$-1$ & 0 / 0 & 0.50 / 0.50 & 2 & 0.67 \\
+$-2$ & 0 / 0 & 0.51 / 0.49 & 2 & 0.74 \\
+$-3$ & 0 / 0 & 0.53 / 0.47 & 4 & 0.96 \\
+$-4$ & 0 / 0 & 0.53 / 0.47 & 4 & 0.77 \\
+$-6$ & 0.05 / 0.03 & 0.48 / 0.43 & 4 & 1.80 \\
+\bottomrule
+\end{tabular}
+\caption{Four houses with the inner pair moved to different $x$. ``Changes of destination'' counts the noise-free destination changes along the line of starting offsets; two of them are always the midline point itself, so $2$ means no outer-house basin in the scanned range.}
+\label{tab:four}
+\end{table}
+Even with the inner pair far behind (at $x=-6$) the outer houses are reached in only about $8\%$ of runs, and the noise-free basin structure stays simple.
+
+\paragraph{Interpretation.} Along every noise-free path the signal landscape $\Phi=-\beta\sum_i e^{-k|X-c_i|}$ decreases, since $d\Phi/dt=-|\nabla\Phi|^2\le0$, so a noise-free path cannot close on itself, and the basin boundaries are the stable manifolds of a small number of saddle points. This explains the finite basin structure and the absence of loops. I have verified it numerically only for these layouts, not for every parameter choice.
+
+\section{Mortality with three and four houses}\label{sec:mort34}
+We add the same position-independent killing rate $\mu$ as in Section~\ref{sec:mort} to the three- and four-house models: in each time step a mosquito that has not yet reached a house dies with probability $1-e^{-\mu\,dt}$. Here $k=0.25$, $\beta=5$ and $\sigma_d=0.2$ are held fixed, so $\mu$ does not move $x_c$ or any critical point; the code's coupling $k=\mu/\sigma_d$ is deliberately not used, to isolate the effect of killing. Runs use the Python replica with a single seed, 500 mosquitoes for three houses and 1000 for four. With $\mu=0$ both scripts reproduce the earlier outcomes exactly.
+
+\paragraph{Three houses.} Figure~\ref{fig:three_mort} and Table~\ref{tab:three_mort} show the central house's share of the mosquitoes that arrive anywhere, for the central house at $x_3$ with weight $1$.
+\begin{table}[ht]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+$x_3$ & $\mu=0$ & $\mu=1/50$ & $\mu=1/20$ & $\mu=1/10$ \\
+\midrule
+$-5.0$ & 0.00 & 0.00 & 0.00 & 0.00 \\
+$-4.5$ & 0.02 & 0.01 & 0.00 & 0.00 \\
+$-4.0$ & 0.38 & 0.32 & 0.21 & 0.08 \\
+$-3.5$ & 0.76 & 0.68 & 0.61 & 0.44 \\
+$-3.0$ & 0.93 & 0.92 & 0.92 & 0.89 \\
+$-2.0$ & 1.00 & 1.00 & 1.00 & 1.00 \\
+\bottomrule
+\end{tabular}
+\caption{Share of arrivals that reach the central house (three houses, $w_3=1$).}
+\label{tab:three_mort}
+\end{table}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{three_mortality.png}
+\caption{Left: central house's share of arrivals. Right: fraction of all mosquitoes reaching the central house. Dashed: $\mu=0$.}
+\label{fig:three_mort}
+\end{figure}
+\begin{itemize}
+  \item Near the switch between ``central wins'' and ``edges win'' (roughly $-4.5<x_3<-3$), mortality lowers the central share. Central arrivals take longer than edge arrivals (median $39.9$ vs.\ $14.2$ time units at $x_3=-4$), so they are more likely to die on the way.
+  \item Far from the switch it changes nothing but the number of arrivals: when the central house is close ($x_3\ge-3$) nearly everyone goes there, and when it is far ($x_3\le-4.5$) almost no one does.
+  \item The fraction arriving anywhere matches $\mathbb{E}[e^{-\mu\tau}]$ computed from the $\mu=0$ arrival times: at $x_3=-3$ the predictions for $\mu=1/50$, $1/20$ and $1/10$ are $0.746$, $0.483$ and $0.239$, against simulated $0.761$, $0.484$ and $0.235$.
+\end{itemize}
+
+\paragraph{Four houses.} Table~\ref{tab:four_mort} gives the outcomes for the layout of Section~\ref{sec:four}, with the inner pair at $x=-3$ and $x=-6$.
+\begin{table}[ht]
+\centering
+\begin{tabular}{cccccc}
+\toprule
+inner $x$ & $\mu$ & arrive & outer of all & outer share of arrivals & upper share of inner arrivals \\
+\midrule
+$-3$ & 0 & 1.00 & 0.000 & 0.000 & 0.52 \\
+$-3$ & $1/50$ & 0.81 & 0.000 & 0.000 & 0.48 \\
+$-3$ & $1/20$ & 0.59 & 0.000 & 0.000 & 0.47 \\
+$-3$ & $1/10$ & 0.32 & 0.000 & 0.000 & 0.51 \\
+\midrule
+$-6$ & 0 & 1.00 & 0.048 & 0.048 & 0.52 \\
+$-6$ & $1/50$ & 0.65 & 0.045 & 0.069 & 0.48 \\
+$-6$ & $1/20$ & 0.35 & 0.031 & 0.090 & 0.46 \\
+$-6$ & $1/10$ & 0.12 & 0.013 & 0.109 & 0.50 \\
+\bottomrule
+\end{tabular}
+\caption{Four houses with mortality. ``Outer of all'' is the fraction of all mosquitoes reaching an outer house.}
+\label{tab:four_mort}
+\end{table}
+\begin{itemize}
+  \item With the inner pair at $x=-3$ the outer houses are never reached, and the split between the inner pair stays near $50/50$. Mortality only reduces arrivals.
+  \item With the inner pair at $x=-6$, the outer pair is reached in $4.8\%$ of runs at $\mu=0$. Among survivors its share rises to $10.9\%$ at $\mu=1/10$, because outer arrivals are quicker (median $17.0$ vs.\ $21.5$) and so less exposed to killing. In absolute terms the outer fraction falls, from $0.048$ to $0.013$, since only $12\%$ of mosquitoes arrive at all.
+  \item Mortality does not change the basin structure or the midline critical point; it reweights which routes are completed.
+\end{itemize}
+The code is in \texttt{three\_houses.py} and \texttt{four\_houses.py} (parameter \texttt{mu}, default $0$).
+
+\section{Three houses with mortality as $\sigma_d\to0$}\label{sec:threesigma}
+Section~\ref{sec:small} showed that with two houses the noise-free path stalls at a saddle on the midline and that tiny noise still gives a $50/50$ choice after a delay. With the central house of Section~\ref{sec:three} on the midline the picture splits in two, depending on how far back that house is. We use $\mu=1/20$ (arrival fractions below) or $\mu=0.05$ (the path figure), $k=0.25$, $\beta=5$, equal weights, and the Python replica with a single seed.
+
+\paragraph{Central house close ($x_3\ge-4$).} The noise-free path runs straight down the midline into the central house, arriving at $t\approx7.7,\,13.7,\,38.6$ for $x_3=-2,-3,-4$. As $\sigma_d\to0$ the central share of arrivals goes to $1.00$, including at $x_3=-4$, where $\sigma_d=0.2$ gave only $21\%$ central. Small noise cannot push the mosquito off the midline before it arrives. The arrival fraction levels off at the survival probability along the deterministic path, $e^{-\mu T}$: $0.66$, $0.48$ and $0.14$ at $x_3=-2,-3,-4$ for $\sigma_d\le0.01$.
+
+\paragraph{Central house far back ($x_3\le-5$).} With $\sigma_d=0$ the path never finishes: it stops on the midline near $x\approx-0.9$, which I take to be a saddle between the edge pair and the central house (I have not checked this directly). With $\mu=0$ any tiny noise (down to $10^{-6}$) still sends $100\%$ to the edge houses, as in the two-house case. With mortality the delay before escaping is costly, and the arrival fraction falls steadily (Table~\ref{tab:sigma}); the median arrival time among survivors grows from about $12$ to $116$ time units. As $\sigma_d\to0$ the number arriving goes to zero, slowly, roughly as a small power of $\sigma_d$ (I have not fitted the exponent), consistent with an escape time that grows like $\ln(1/\sigma_d)$.
+\begin{table}[ht]
+\centering
+\begin{tabular}{ccc}
+\toprule
+$\sigma_d$ & fraction reaching a house & median arrival time \\
+\midrule
+$0.2$ & 0.53 & 11.8 \\
+$0.1$ & 0.41 & 15.2 \\
+$0.05$ & 0.32 & 19.3 \\
+$0.02$ & 0.23 & 26.5 \\
+$0.002$ & 0.07 & 45.7 \\
+$10^{-4}$ & 0.03 & 74.2 \\
+$10^{-6}$ & 0.004 & 116.0 \\
+\bottomrule
+\end{tabular}
+\caption{Central house at $x_3=-5$, $\mu=0.05$, 500 runs per row.}
+\label{tab:sigma}
+\end{table}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\textwidth]{three_sigma_paths_grid.png}
+\caption{Paths for decreasing $\sigma_d$ with $\mu=0.05$ (40 paths per panel; the arrival fractions in the panel titles come from these 40 paths and are noisier than Table~\ref{tab:sigma}). First two rows: central house at $x=-3$. Last two rows: $x=-5$. Grey paths end in a cross where the mosquito died. The $\sigma_d=0$ column is one noise-free path drawn without death, so a cross there means it stalled.}
+\label{fig:sigmapaths}
+\end{figure}
+In the last two rows of Figure~\ref{fig:sigmapaths} the paths stay on the midline until $x\approx-0.9$, pause, and then peel off sharply to an edge house; smaller $\sigma_d$ gives a longer pause, so more mosquitoes die there. The cutoff between the two regimes is not at the same $x_3$ as the $\sigma_d=0.2$ switch: that one sits near $x_3\approx-4$, and the small-noise one lies somewhere between $-4$ and $-5$. I have not located it. The code is \texttt{plot\_sigma\_paths()} in \texttt{three\_houses.py}.
+
+\section{Comparison with the paper}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}}
+\toprule
+ & Paper~\cite{gorbonos2024} & Our model \\
+\midrule
+Input to the decision & Known direction to each target & Local gradient of an odor signal \\
+Decision mechanism & Spin model, Glauber dynamics, mean-field steady states & Gradient flow of $\Phi$ plus Brownian noise \\
+Noise & Temperature $T$ (neural firing); changes the critical angle & $\sigma_d$ (movement); does not change $x_c$, only how visible the split is \\
+Bifurcation criterion & $A=0$ on the spinodal, with a hysteresis region (first-order at low $T$, second-order above the tricritical point) & $\lambda(x)=0$, a transverse stability sign change; hysteresis not examined \\
+Geometry & Critical angle between targets & Subtended angle $2\arctan(h/x_c)$ \\
+Beyond two targets & Mean-field trajectories with an infinite series of bifurcations (self-similar geometries) or space-filling patterns; simulations show only binary bifurcations; loops for four targets & Three and four houses tested (Sections~\ref{sec:three}, \ref{sec:four}): finite basin structure, no loops, middle (inner) pair reached \\
+Angular distortion $\nu$ & Reduces bifurcations & No analog \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The central contrast is where the noise acts. In the paper the temperature enters the stability condition, so the critical angle moves with $T$. In our model the bifurcation location is set by geometry and signal shape alone, and noise only determines how clearly it can be observed.
+
+\section{Caveats and next steps}
+\begin{itemize}
+  \item The simulations and figures here were produced with a Python replica of the model; the Julia code has not been run. The small-noise runs also use a longer time limit (200) than the $t_{\mathrm{final}}=30$ in the Julia code, so very small $\sigma_d$ would leave many Julia runs unfinished.
+  \item $k=\mu/\sigma_d$ in the code. The steady-state decay of the PDE away from the source is $e^{-\sqrt{\mu/D}\,r}$, which with $D=\sigma_d^2/2$ would give a much larger $k$ and move $x_c$. If the code's $k$ is a deliberate simplification this is fine; otherwise $x_c$ should be recomputed.
+  \item Mortality is implemented as a position-independent killing rate in the Python replica only. The coupling $k=\mu/\sigma_d$ means $\mu$ and $\sigma_d$ cannot be varied independently in the code as written; Section~\ref{sec:mort} shows how much that moves $x_c$.
+  \item The small-noise three-house results (Section~\ref{sec:threesigma}) use one seed, 400--500 runs per entry (40 paths in the figure) and a time limit of $300$--$400$; the power-law decay in $\sigma_d$ and the saddle at $x\approx-0.9$ are readings of the numbers, not tested statements.
+  \item The three- and four-house mortality results (Section~\ref{sec:mort34}) hold $k=0.25$ fixed, use one seed and 500 (three houses) or 1000 (four houses) runs per entry, and the $x_3$ grid is coarse near the switch.
+  \item The three-house results (Section~\ref{sec:three}) come from the Python replica with a single seed and 300--500 runs per entry, and the position of the switch between ``central wins'' and ``edges win'' is resolved only to the grid of $x_3$ values used. The stability formula there assumes a central house on the midline and a symmetric edge pair.
+  \item The four-house results (Section~\ref{sec:four}) cover one family of layouts, borrow only the relative positions of the paper's targets, and use a single seed, 300--600 noisy runs and one capture radius ($0.5$); the exact fractions could shift with other noise levels or radii.
+  \item The commitment point is a convenient observable, not a calibrated estimate of $x_c$, and its dependence on $\beta$ and $\sigma_d$ should be characterized with more runs.
+  \item Natural extensions: unequal house strengths, which break the invariant midline; a central house off the midline, or off-axis starts, to look for repeated splitting in the three-house case (Section~\ref{sec:three}); hysteresis (does approaching from the other side change the commitment point?).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{gorbonos2024} D.~Gorbonos, N.~S.~Gov and I.~D.~Couzin, Geometrical structure of bifurcations during spatial decision-making, \emph{PRX Life} \textbf{2}, 013008 (2024).
+\end{thebibliography}
+
+\end{document}
